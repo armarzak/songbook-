@@ -37,6 +37,7 @@ class CDP{
  assert.equal(await guest.eval('document.body.classList.contains("karaoke")'),true);assert.equal(await host.eval('document.body.classList.contains("karaoke")'),false);
  await host.eval('TR.el.currentTime=3.1;TR.el.paused=true');await delay(800);assert.equal(await guest.eval('document.querySelector(".ln.cur")?.dataset.li'),'1');
  await host.eval('FCParty.stop()');await delay(200);assert.equal(await guest.eval('FCParty.diagnostics().participants'),0);await guest.eval('FCParty.stop()');assert.equal(await guest.eval('document.body.classList.contains("party-guest")'),false);
+ await host.eval('FCParty.open();document.querySelector("[data-party=invite]").click()');await delay(100);assert.equal(await host.eval('FCParty.diagnostics().role'),'host');await host.eval('dispatchEvent(new CustomEvent("fc-native-party",{detail:{type:"stopped",message:"Stopped in background"}}))');assert.equal(await host.eval('FCParty.diagnostics().role'),'none');assert.equal(await host.eval('!!document.querySelector("#party-qr")'),false,'background stop clears stale invitation');
  console.log('PASS native bridge UI, single invitation QR, silent guest, independent karaoke, clock/seek/pause, secret-free diagnostics and stop; transport mocked, physical iPhone test required');
  }finally{clearTimeout(fatal);clients.forEach(c=>c.close());chrome.kill();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
