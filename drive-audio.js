@@ -2,6 +2,7 @@
 window.FCDrive=(()=>{
  const CLIENT_ID='179004700108-7k24hntra35o7m47nr2r3b6rjjis5206.apps.googleusercontent.com';
  const SCOPE='https://www.googleapis.com/auth/drive.file';
+ const READ_SCOPE='https://www.googleapis.com/auth/drive.readonly';let readToken='',readExpires=0;
  let token='',expires=0,loading=null,running=false,files=[],folder='',status='Подключите тот же Google-аккаунт на компьютере и телефоне.';
  const valid=()=>!!token&&Date.now()<expires;
  function note(text){status=text;const el=document.getElementById('drive-status');if(el)el.textContent=text}
@@ -55,7 +56,7 @@ window.FCDrive=(()=>{
   },error_callback:()=>note('Вход отменён или окно входа заблокировано браузером.')});client.requestAccessToken({prompt:'select_account'});
  }
  function open(){sheet.innerHTML='<div class="panel" role="dialog" aria-label="Google Диск — минусы"><div class="panel-top"><h2 class="ptitle">Google Диск · минусы</h2><button class="btn" data-act="close">Закрыть</button></div><p>Минусы хранятся в папке «FireChords — минусы» вашего Диска и скачиваются в память устройства для игры без интернета.</p><p id="drive-status" role="status"></p><div class="actions" style="flex-wrap:wrap"><button class="btn primary" data-drive="connect">Войти и скачать недостающие</button><button class="btn" data-drive="upload">Загрузить минусы этого устройства на Диск</button><button class="btn" data-drive="download">Скачать недостающие на это устройство</button><button class="btn" data-drive="disconnect">Отключить</button></div><p class="hint">Используйте один Google-аккаунт и одинаковые названия песен и исполнителей на устройствах. Уже имеющиеся файлы не заменяются и не удаляются. После замены минуса его облачную копию пока нужно удалить вручную в папке Диска и загрузить заново. Вход Google требуется при новом сеансе; офлайн-проигрывание скачанных файлов работает без входа.</p></div>';sheet.hidden=false;note(status);identity().catch(e=>note(e.message))}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-drive]');if(!b)return;const action=b.dataset.drive;if(action==='connect')connect();else if(action==='disconnect'){if(running){note('Дождитесь окончания синхронизации.');return}token='';expires=0;files=[];folder='';note('Диск отключён. Скачанные минусы остались на устройстве.')}else sync(action).catch(e=>note(e.message))});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-drive]');if(!b)return;const action=b.dataset.drive;if(action==='connect')connect();else if(action==='disconnect'){if(running){note('Дождитесь окончания синхронизации.');return}token='';expires=0;readToken='';readExpires=0;files=[];folder='';note('Диск отключён. Скачанные минусы остались на устройстве.')}else sync(action).catch(e=>note(e.message))});
 
  async function uploadStemBlob(metadata,blob){
   if(blob.size>100*1024*1024)throw Error('Стем больше 100 МБ');
@@ -81,5 +82,26 @@ window.FCDrive=(()=>{
   }return set;
  }
 
- return {open,ensureLocal,connected:valid,uploadStems,downloadStems};
+
+ function folderId(link){let url;try{url=new URL(link)}catch{throw Error('Вставьте ссылку на папку Google Диска')}const match=url.pathname.match(/\/folders\/([a-zA-Z0-9_-]+)/);if(url.protocol!=='https:'||url.hostname!=='drive.google.com'||!match)throw Error('Нужна ссылка вида https://drive.google.com/drive/folders/…');return match[1]}
+ function authorizeFolderRead(){
+  if(readToken&&Date.now()<readExpires)return Promise.resolve();
+  if(!window.google?.accounts?.oauth2){identity().catch(e=>note(e.message));return Promise.reject(Error('Вход Google загружается. Нажмите «Проверить папку» ещё раз через несколько секунд.'))}
+  return new Promise((resolve,reject)=>{const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:READ_SCOPE,include_granted_scopes:false,callback:r=>{if(r.error){reject(Error('Google: '+r.error));return}if(!r.access_token){reject(Error('Google не выдал доступ на чтение'));return}readToken=r.access_token;readExpires=Date.now()+(+r.expires_in||3600)*1000-30000;resolve()},error_callback:()=>reject(Error('Вход отменён или окно Google заблокировано'))});client.requestAccessToken({prompt:'consent'})});
+ }
+ async function folderRead(path){
+  if(!readToken||Date.now()>=readExpires)throw Error('Повторите «Проверить папку», чтобы обновить доступ Google');const response=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+readToken}});
+  if(response.status===401){readToken='';throw Error('Доступ Google истёк. Нажмите «Проверить папку» заново.')}
+  if(!response.ok)throw Error('Google Диск: '+response.status+'. Проверьте аккаунт и доступ к папке.');return response;
+ }
+ async function listStemFolder(link){
+  const id=folderId(link);await authorizeFolderRead();const meta=await(await folderRead('files/'+encodeURIComponent(id)+'?supportsAllDrives=true&fields=id,name,mimeType')).json();if(meta.mimeType!=='application/vnd.google-apps.folder')throw Error('По ссылке должна быть папка');let tracks=[],next='';
+  do{const params=new URLSearchParams({q:"'"+id+"' in parents and trashed = false",pageSize:'100',fields:'nextPageToken,files(id,name,size,mimeType)',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(next)params.set('pageToken',next);const data=await(await folderRead('files?'+params)).json();tracks.push(...(data.files||[]).filter(f=>/\.wav$/i.test(f.name)));next=data.nextPageToken||'';if(tracks.length>24)throw Error('В папке слишком много WAV. Выберите папку одной песни.')}while(next);
+  if(!tracks.length)throw Error('В папке не найдены WAV-файлы');return {folder:meta,tracks:tracks.map(f=>({...f,size:+f.size}))};
+ }
+ async function downloadFolderTrack(file){
+  if(!/^[a-zA-Z0-9_-]+$/.test(file.id)||!Number.isFinite(file.size)||file.size<=0||file.size>100*1024*1024)throw Error('Некорректный или слишком большой WAV');const blob=await(await folderRead('files/'+encodeURIComponent(file.id)+'?alt=media&supportsAllDrives=true')).blob();if(blob.size!==file.size)throw Error('Файл скачался не полностью: '+file.name);return blob;
+ }
+
+ return {open,ensureLocal,connected:valid,uploadStems,downloadStems,folderId,listStemFolder,downloadFolderTrack,prepare:identity};
 })();

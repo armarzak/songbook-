@@ -18,3 +18,11 @@ Validation:
 - `STEMS_TEST_ZIP=<local archive path> node tests/stems-browser.test.cjs`: real archive in isolated Chrome; six components, playback, mute/solo, seek, pause, Party clock, navigation cleanup, persisted set/mute after page reload. Tested with the user's 182,139,161-byte ZIP; no private test audio is committed.
 
 ZIP library: fflate 0.8.2, MIT license under `vendor/`.
+
+## Direct folder links (v196)
+
+The stem dialog now accepts a Google Drive folder link, lists WAV files and their total size, and downloads each component directly into the existing local stem store. ZIP creation on iPhone is unnecessary. A `(Stems)` reference mix is excluded before download, and existing local sets are not overwritten.
+
+Arbitrary pre-existing private folders are outside the app's original `drive.file` permission. This optional path therefore requests a separate `drive.readonly` token via an explicit Google consent flow. The UI discloses that this permission covers the whole Drive, not just the pasted folder. The feature performs only GET requests scoped by the supplied folder ID and its direct WAV children. It never changes source sharing or contents. The read token is memory-only, separate from the normal app-file write token, and is cleared by Disconnect. Google Cloud testing/consent settings may require adding the read-only scope; live authorization has not been tested with the user's account. The original app-owned set sync still uses the narrower permission.
+
+`tests/drive-folder.test.cjs` mocks Google authorization and API responses to verify URL parsing, metadata-only preview, the separate read-only scope, WAV selection and byte-size checks. Browser UI import was tested with synthetic WAVs, including reference-mix exclusion. Real set playback remains covered by the prior archive test.
