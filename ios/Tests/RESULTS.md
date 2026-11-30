@@ -20,3 +20,14 @@ The native bridge web implementation from `codex/ios-party-web` through `91637d7
 One physical iPhone was detected connected by cable and paired. Developer Mode was disabled at the readiness check; no device installation or signing/account change was performed. The project is opened in Xcode. Select a development Team manually and enable Developer Mode on the phone before a physical run.
 
 Limits: TLS checks above run on macOS, not between two physical iPhones. Offline Apple peer-to-peer topology, song/clock sync on real phones, camera/microphone permissions, imported private media, OAuth and background/lock behaviour on hardware still need hands-on validation. App/PWA storage are separate. No claim of production readiness or real-device connectivity is made.
+
+## Physical iPhone 12 — 2026-12-01
+
+- Developer Mode enabled; device paired and connected by cable.
+- Development signature verified on a temporary app binary and the complete device app using an isolated keychain.
+- Signed physical-device Debug build passed. Its provisioning profile was current, included the phone and the selected certificate, and matched the app bundle/team entitlements.
+- Installation on the physical iPhone 12 succeeded. Initial launch was rejected by iOS; after the user manually trusted the developer profile, the device launch command succeeded.
+- The user confirmed the actual songbook screen with album covers and songs was visible on iPhone 12. No claim is made about peer-to-peer radio connectivity between two physical phones; that remains untested.
+- Local signing configuration uses the explicitly selected new Personal Team, prototype bundle identifier and the isolated `FireChordsParty` keychain. These personal settings are intentionally not committed. Existing original identities were not revoked or deleted; the default keychain remained `login`.
+- The isolated key copy required configuring its partition access for Apple's signing tools. The user authorized this and supplied the new keychain password locally; no password or private key was stored in the repository.
+- The installed free Personal Team profile expires at 2026-12-08 00:30 Europe/Moscow. Rebuild/reinstall is required after expiry.
