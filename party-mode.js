@@ -64,7 +64,7 @@ window.FCParty = (() => {
     if(S.view!=='song')return null;
     const s=findSong(S.cur);if(!s||s.demo)return null;
     // The active original is supported online; an offline party needs a local backing file.
-    const backing=TR.el, hm=document.querySelector('#hitmosbox audio');
+    const backing=window.FCStems?.mediaClock()||TR.el, hm=document.querySelector('#hitmosbox audio');
     const audio=backing&&!backing.paused?backing:hm&&!hm.paused?hm:backing||hm;
     const source=audio===hm?'hitmos':'backing';
     const tm=playbackTiming(s,source,document.getElementById('hitmosbox')?.dataset.audio);
@@ -210,7 +210,7 @@ window.FCParty = (() => {
       open();say('Ответ принят. Устанавливаем локальную связь…');return;
     }
     if(role)throw Error('Сначала выйдите из текущей Party, чтобы подключиться к другому ведущему');
-    role='guest';updateStatus();guest=createPeer(value.id);
+    role='guest';window.FCStems?.pause(true);updateStatus();guest=createPeer(value.id);
     try{
       trackStop();metroStop();FireAlbumShelf.stop();stopAuto();closeHitmos();
       await guest.pc.setRemoteDescription(value.description);
@@ -284,7 +284,7 @@ window.FCParty = (() => {
   document.addEventListener('click',e=>{const b=e.target.closest('[data-party]');if(b)action(b.dataset.party).catch(e=>say(e.message))});
   document.addEventListener('change',e=>{if(e.target.id==='party-camera-assist'){cameraAssist=e.target.checked;updateStatus()}if(e.target.id==='party-image'){const file=e.target.files[0];e.target.value='';scanImage(file).catch(e=>say(e.message))}});
   // The participant keeps display settings but never starts a second sound source.
-  const forbidden=new Set(['t-play','v-play','v-reset','hitmos-play','edit','tr','t-mark','hm-start','hm-resume','scroll','metro','drums-open','ci-toggle','drum-pad','pads-groove','drummer-fill','drum-section']);
+  const forbidden=new Set(['stems-open','t-play','v-play','v-reset','hitmos-play','edit','tr','t-mark','hm-start','hm-resume','scroll','metro','drums-open','ci-toggle','drum-pad','pads-groove','drummer-fill','drum-section']);
   document.addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(isGuest()&&forbidden.has(a)){e.preventDefault();e.stopImmediatePropagation();toast('В Party музыкой управляет ведущий')}},true);
   document.addEventListener('play',e=>{if(isGuest()&&e.target instanceof HTMLMediaElement)e.target.pause()},true);
   new MutationObserver(()=>{if(sheet.hidden||!document.getElementById('party-video'))closeUI()}).observe(sheet,{childList:true,attributes:true,attributeFilter:['hidden']});

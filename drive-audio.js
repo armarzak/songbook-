@@ -56,5 +56,30 @@ window.FCDrive=(()=>{
  }
  function open(){sheet.innerHTML='<div class="panel" role="dialog" aria-label="Google Диск — минусы"><div class="panel-top"><h2 class="ptitle">Google Диск · минусы</h2><button class="btn" data-act="close">Закрыть</button></div><p>Минусы хранятся в папке «FireChords — минусы» вашего Диска и скачиваются в память устройства для игры без интернета.</p><p id="drive-status" role="status"></p><div class="actions" style="flex-wrap:wrap"><button class="btn primary" data-drive="connect">Войти и скачать недостающие</button><button class="btn" data-drive="upload">Загрузить минусы этого устройства на Диск</button><button class="btn" data-drive="download">Скачать недостающие на это устройство</button><button class="btn" data-drive="disconnect">Отключить</button></div><p class="hint">Используйте один Google-аккаунт и одинаковые названия песен и исполнителей на устройствах. Уже имеющиеся файлы не заменяются и не удаляются. После замены минуса его облачную копию пока нужно удалить вручную в папке Диска и загрузить заново. Вход Google требуется при новом сеансе; офлайн-проигрывание скачанных файлов работает без входа.</p></div>';sheet.hidden=false;note(status);identity().catch(e=>note(e.message))}
  document.addEventListener('click',e=>{const b=e.target.closest('[data-drive]');if(!b)return;const action=b.dataset.drive;if(action==='connect')connect();else if(action==='disconnect'){if(running){note('Дождитесь окончания синхронизации.');return}token='';expires=0;files=[];folder='';note('Диск отключён. Скачанные минусы остались на устройстве.')}else sync(action).catch(e=>note(e.message))});
- return {open,ensureLocal,connected:valid};
+
+ async function uploadStemBlob(metadata,blob){
+  if(blob.size>100*1024*1024)throw Error('Стем больше 100 МБ');
+  const response=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,mimeType,appProperties',{method:'POST',headers:{'Content-Type':'application/json','X-Upload-Content-Type':blob.type||'application/octet-stream','X-Upload-Content-Length':String(blob.size)},body:JSON.stringify(metadata)});
+  const location=response.headers.get('Location');if(!location||!location.startsWith('https://www.googleapis.com/'))throw Error('Не удалось начать загрузку стема');return (await api(location,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob})).json();
+ }
+ async function uploadStems(song,set,load,progress){
+  const songKey=await key(song),existing=await list("trashed = false and appProperties has { key='firechordsStemManifest' and value='1' } and appProperties has { key='songKey' and value='"+songKey+"' } and appProperties has { key='sourceRevision' and value='"+set.revision+"' }");if(existing.length)return false;const parent=await ensureFolder(),setId=crypto.randomUUID(),tracks=[];
+  for(let i=0;i<set.tracks.length;i++){progress('На Диск: '+(i+1)+' / '+set.tracks.length);const t=set.tracks[i],rec=await load(t);if(!rec?.blob)throw Error('Нет локального файла '+t.name);
+   const f=await uploadStemBlob({name:t.name,parents:[parent],appProperties:{firechordsStem:'1',songKey,setId}},rec.blob);tracks.push({fileId:f.id,name:t.name,label:t.label,size:rec.blob.size,duration:t.duration});
+  }
+  const manifest={version:1,setId,tracks,duration:set.duration,sourceRevision:set.revision};
+  await uploadStemBlob({name:song.artist+' — '+song.title+'.stems.json',parents:[parent],mimeType:'application/json',appProperties:{firechordsStemManifest:'1',songKey,setId,sourceRevision:set.revision}},new Blob([JSON.stringify(manifest)],{type:'application/json'}));return true;
+ }
+ async function downloadStems(song,save,progress){
+  const songKey=await key(song),found=await list("trashed = false and appProperties has { key='firechordsStemManifest' and value='1' } and appProperties has { key='songKey' and value='"+songKey+"' }");
+  const latest=found.sort((a,b)=>String(b.modifiedTime).localeCompare(String(a.modifiedTime)))[0];if(!latest)throw Error('На Диске нет набора стемов этой песни');
+  const response=await api('files/'+encodeURIComponent(latest.id)+'?alt=media');const text=await response.text();if(text.length>100000)throw Error('Некорректный манифест стемов');const set=JSON.parse(text);
+  if(set.version!==1||!Array.isArray(set.tracks)||!set.tracks.length||set.tracks.length>12||set.setId!==latest.appProperties.setId)throw Error('Некорректный набор стемов');let total=0;
+  for(let i=0;i<set.tracks.length;i++){const t=set.tracks[i];if(typeof t.fileId!=='string'||typeof t.name!=='string'||typeof t.label!=='string'||!Number.isFinite(t.size)||t.size<=0||t.size>100*1024*1024)throw Error('Некорректная дорожка');total+=t.size;if(total>450*1024*1024)throw Error('Набор больше 450 МБ');
+   progress('С Диска: '+(i+1)+' / '+set.tracks.length);const meta=await(await api('files/'+encodeURIComponent(t.fileId)+'?fields=id,size,appProperties')).json();if(meta.appProperties?.setId!==set.setId||meta.appProperties?.songKey!==songKey||+meta.size!==t.size)throw Error('Файл не соответствует набору');
+   const blob=await(await api('files/'+encodeURIComponent(t.fileId)+'?alt=media')).blob();if(blob.size!==t.size)throw Error('Стем скачался не полностью');await save(t,blob);
+  }return set;
+ }
+
+ return {open,ensureLocal,connected:valid,uploadStems,downloadStems};
 })();
