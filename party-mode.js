@@ -175,6 +175,19 @@ window.FCParty = (() => {
     try{await nativeCall('join',{invite:value});if(epoch!==nativeGeneration)return;qrFrames=[];open();if(!guest)say('Ищем ведущего рядом. Разрешите локальную сеть и держите оба приложения открытыми.')}
     catch(e){if(epoch===nativeGeneration)stop();throw e}
   }
+  function nativeChannel(id,onError){
+    const queue=[],encoder=new TextEncoder();let sending=false;
+    const dc={readyState:'open',bufferedAmount:0,
+      close(){dc.readyState='closed';queue.length=0;dc.bufferedAmount=0},
+      send(data){const bytes=encoder.encode(data).length;if(dc.readyState!=='open'||dc.bufferedAmount+bytes>2000000)throw Error('Очередь Party переполнена');queue.push({data,bytes});dc.bufferedAmount+=bytes;drain()}
+    };
+    async function drain(){
+      if(sending)return;sending=true;
+      try{while(dc.readyState==='open'&&queue.length){const item=queue[0];await nativeCall('send',{peerId:id,data:item.data});if(dc.readyState!=='open')return;queue.shift();dc.bufferedAmount-=item.bytes}}
+      catch(e){queue.length=0;dc.bufferedAmount=0;if(dc.readyState==='open')onError(e)}finally{sending=false}
+    }
+    return dc;
+  }
   addEventListener('fc-native-party',event=>{
     if(!nativeAvailable()||!role)return;const m=event.detail;if(!m||typeof m.type!=='string')return;
     if(m.type==='stopped'){stop();if(document.querySelector('.party-panel'))open();say(typeof m.message==='string'?m.message.slice(0,500):'Прямой Party остановлен. Создайте новое приглашение.');return}
@@ -183,12 +196,12 @@ window.FCParty = (() => {
     if(m.type==='peer-open'){
       if(peers.has(m.peerId))return;if(role==='host'&&activePeers().length>=8)return;
       if(isGuest()&&guest&&guest.dc.readyState==='open')return;
-      const dc={readyState:'open',bufferedAmount:0,send(data){nativeCall('send',{peerId:m.peerId,data}).catch(e=>{p.songKey=null;say(e.message||'Сбой прямой связи')})}},p={id:m.peerId,native:true,pc:{close(){dc.readyState='closed'}}};
+      const dc=nativeChannel(m.peerId,e=>{p.songKey=null;say(e.message||'Сбой прямой связи')}),p={id:m.peerId,native:true,pc:{close(){dc.close()}}};
       peers.set(p.id,p);if(isGuest())guest=p;bindChannel(p,dc);dc.onopen();return;
     }
     const p=peers.get(m.peerId);if(!p?.native)return;
     if(m.type==='message')onMessage(p,{data:m.data});
-    if(m.type==='peer-close'){p.dc.readyState='closed';p.dc.onclose();peers.delete(p.id)}
+    if(m.type==='peer-close'){p.dc.close();p.dc.onclose();peers.delete(p.id)}
   });
   function createPeer(id){
     const pc=new RTCPeerConnection({iceServers:[]}),p={id,pc};peers.set(id,p);
