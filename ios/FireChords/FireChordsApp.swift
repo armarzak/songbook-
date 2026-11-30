@@ -7,19 +7,40 @@ enum DebugProbeState { static var idleTransitions: [Bool] = [] }
 
 @main
 struct FireChordsApp: App {
-    @StateObject private var model = AppModel()
-    var body: some Scene { WindowGroup { Group {
-        if let error = model.error { VStack(spacing: 16) { Text("FireChords").font(.title); Text(error); Text("Адрес приложения фиксирован: 127.0.0.1:47641. Закройте другую копию приложения и запустите снова.").font(.footnote) }.padding() }
-        else if model.ready { SongbookView(transport: model.transport).ignoresSafeArea(edges: .bottom) }
-        else { ProgressView("Открываем песенник офлайн…") }
-    }.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in UIApplication.shared.isIdleTimerDisabled = false; model.transport.stopForBackground() } } }
+    var body: some Scene { WindowGroup { FireChordsRootView() } }
 }
+struct FireChordsRootView: View {
+    @StateObject private var model = AppModel.shared
+    var body: some View {
+        Group {
+            if let error = model.error {
+                VStack(spacing: 16) {
+                    Text("FireChords").font(.title)
+                    Text(error)
+                    Text("Адрес приложения фиксирован: 127.0.0.1:47641. Закройте другую копию приложения и запустите снова.").font(.footnote)
+                }.padding()
+            } else if model.ready {
+                SongbookView(transport: model.transport).ignoresSafeArea(edges: .bottom)
+            } else {
+                ProgressView("Открываем песенник офлайн…")
+            }
+        }.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            UIApplication.shared.isIdleTimerDisabled = false
+            model.transport.stopForBackground()
+        }
+    }
+}
+
+#Preview("Песенник") { FireChordsRootView() }
+
 final class AppModel: ObservableObject {
+    // The app root and Canvas share one listener per process.
+    static let shared = AppModel()
     @Published var ready = false
     @Published var error: String?
     let transport = PartyTransport()
     private var server: LoopbackServer?
-    init() {
+    private init() {
         transport.activeChanged = { active in
             UIApplication.shared.isIdleTimerDisabled = active
             #if DEBUG

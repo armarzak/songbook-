@@ -2,6 +2,10 @@
 
 Open `FireChords.xcodeproj`, shared scheme **FireChords**. Deployment target iOS 17; no package manager or project generator. Build uses the Python 3 shipped with Xcode command line tools. No Team is selected in this prototype.
 
+## Xcode Canvas
+
+Open `FireChords/FireChordsApp.swift`, select an installed iPhone simulator destination and show **Editor → Canvas**, then Resume/Refresh. The `Песенник` preview displays the actual bundled web app. App and Canvas roots share one `AppModel` per process. Stop a separately running simulator copy first because port 47641 is fixed; run only one live preview. Canvas does not require physical-device signing.
+
 ## Offline app and storage
 
 `copy-web.py` copies only `web-resources.txt` plus explicitly allowed asset folders into the app bundle. It rejects symlinks, hidden paths and unexpected extensions. User files, repository metadata and private stems are excluded. The app serves that bundle on **http://127.0.0.1:47641** using a loopback-only Network listener. Port conflicts show an error; the origin never silently changes. HTTP headers, clients and asset reads are bounded; GET/HEAD and single start/end byte ranges support media playback.
