@@ -4,7 +4,10 @@ import Darwin
 
 @main
 struct NativeChecks {
-    static func main() throws {
+    static func main() {
+        do { try run() } catch { fputs("FAIL: \(error.localizedDescription)\n", stderr); exit(1) }
+    }
+    static func run() throws {
         setbuf(stdout, nil)
         let root = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("fc-path-"+UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -53,6 +56,8 @@ struct NativeChecks {
                             guard error == nil,let header,let n=try? Wire.length(header) else { failure=true;finish();return }
                             c.receive(minimumIncompleteLength:n,maximumLength:n){ data,_,_,error in received=error == nil && data == Data("{\"ok\":true}".utf8);finish() }
                         }
+                    case .waiting(let error):
+                        if !matching, (error as NSError).code == -9820 { failure=true;finish() }
                     case .failed: failure=true;finish()
                     default:break
                     }

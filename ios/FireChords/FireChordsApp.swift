@@ -1,6 +1,10 @@
 import SwiftUI
 import WebKit
 
+#if DEBUG
+enum DebugProbeState { static var idleTransitions: [Bool] = [] }
+#endif
+
 @main
 struct FireChordsApp: App {
     @StateObject private var model = AppModel()
@@ -8,7 +12,7 @@ struct FireChordsApp: App {
         if let error = model.error { VStack(spacing: 16) { Text("FireChords").font(.title); Text(error); Text("Адрес приложения фиксирован: 127.0.0.1:47641. Закройте другую копию приложения и запустите снова.").font(.footnote) }.padding() }
         else if model.ready { SongbookView(transport: model.transport).ignoresSafeArea(edges: .bottom) }
         else { ProgressView("Открываем песенник офлайн…") }
-    }.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in model.transport.stopForBackground() } } }
+    }.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in UIApplication.shared.isIdleTimerDisabled = false; model.transport.stopForBackground() } } }
 }
 final class AppModel: ObservableObject {
     @Published var ready = false
@@ -16,7 +20,12 @@ final class AppModel: ObservableObject {
     let transport = PartyTransport()
     private var server: LoopbackServer?
     init() {
-        transport.activeChanged = { UIApplication.shared.isIdleTimerDisabled = $0 }
+        transport.activeChanged = { active in
+            UIApplication.shared.isIdleTimerDisabled = active
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--self-test") { DebugProbeState.idleTransitions.append(UIApplication.shared.isIdleTimerDisabled) }
+            #endif
+        }
         guard let root = Bundle.main.url(forResource: "Web", withExtension: nil) else { error = "В bundle нет веб-ресурсов"; return }
         let s = LoopbackServer(root: root); server = s
         s.start { [weak self] result in DispatchQueue.main.async {
@@ -88,17 +97,31 @@ struct SongbookView: UIViewRepresentable {
         func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool)->Void) {
             let alert = UIAlertController(title: "FireChords", message: message, preferredStyle: .alert); alert.addAction(UIAlertAction(title: "Отмена", style: .cancel) { _ in completionHandler(false) }); alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) }); present(alert)
         }
+        #if DEBUG
+        private func probe(_ record: [String:Any], name: String) {
+            guard ProcessInfo.processInfo.arguments.contains("--self-test"), let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first, let data = try? JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted,.sortedKeys]) else { return }
+            do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true); try data.write(to: dir.appendingPathComponent(name)) } catch { NSLog("Debug probe write failed: %@", error.localizedDescription) }
+        }
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { probe(["started":true,"url":webView.url?.absoluteString ?? "nil"], name:"navigation-probe.json") }
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { probe(["error":error.localizedDescription,"url":webView.url?.absoluteString ?? "nil"], name:"navigation-probe.json") }
+        func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { probe(["error":error.localizedDescription], name:"navigation-probe.json") }
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { probe(["error":"Web content process terminated"], name:"navigation-probe.json") }
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            probe(["committed":true,"url":webView.url?.absoluteString ?? "nil"], name:"navigation-probe.json")
+        }
+        #endif
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             #if DEBUG
             guard ProcessInfo.processInfo.arguments.contains("--self-test") else { return }
             let js = """
-            (async()=>{const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('fc-native-smoke',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>ok(r.result)});const db=await open();const previous=await new Promise((ok,no)=>{const t=db.transaction('kv');const r=t.objectStore('kv').get('persist');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put('survives-relaunch','persist');t.oncomplete=ok;t.onerror=()=>no(t.error)});const previousLocal=localStorage.getItem('fc-native-smoke');localStorage.setItem('fc-native-smoke','survives-relaunch');await window.FCNativeParty.request('stop');return {previousLocal,nativeUI:typeof window.FCParty?.open==='function',nativeTransport:window.FCParty?.diagnostics?.()?.transport||null,origin:location.origin,secure:isSecureContext,crypto:!!crypto.subtle,indexedDB:true,previous,bridge:true,title:document.title,body:document.body.innerText.slice(0,100),serviceWorker:!!navigator.serviceWorker}})()
+            (async()=>{const open=()=>new Promise((ok,no)=>{const r=indexedDB.open('fc-native-smoke',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onerror=()=>no(r.error);r.onsuccess=()=>ok(r.result)});const db=await open();const previous=await new Promise((ok,no)=>{const t=db.transaction('kv');const r=t.objectStore('kv').get('persist');r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)});await new Promise((ok,no)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put('survives-relaunch','persist');t.oncomplete=ok;t.onerror=()=>no(t.error)});const previousLocal=localStorage.getItem('fc-native-smoke');localStorage.setItem('fc-native-smoke','survives-relaunch');await window.FCNativeParty.request('host');await window.FCNativeParty.request('stop');window.FCParty?.open();return {partyPanel:document.querySelector('.party-panel')?.innerText.slice(0,300)||null,previousLocal,nativeUI:typeof window.FCParty?.open==='function',nativeTransport:window.FCParty?.diagnostics?.()?.transport||null,origin:location.origin,secure:isSecureContext,crypto:!!crypto.subtle,indexedDB:true,previous,bridge:true,title:document.title,body:document.body.innerText.slice(0,100),serviceWorker:!!navigator.serviceWorker}})()
             """
             webView.callAsyncJavaScript("return await " + js, arguments: [:], in: nil, in: .page) { result in
                 var record: [String:Any]
                 switch result { case .success(let value): record = value as? [String:Any] ?? ["error":"Not a dictionary"]
                 case .failure(let error): record = ["error":error.localizedDescription] }
-                if let data = try? JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted,.sortedKeys]), let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { try? data.write(to: dir.appendingPathComponent("integration-probe.json")) }
+                record["idleTransitions"] = DebugProbeState.idleTransitions
+                self.probe(record, name:"integration-probe.json")
             }
             #endif
         }

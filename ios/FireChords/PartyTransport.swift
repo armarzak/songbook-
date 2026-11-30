@@ -48,14 +48,14 @@ final class PartyTransport {
                     let l = try NWListener(using: Self.parameters(key: Data(bytes)))
                     self.listener = l; let token = self.generation
                     l.service = NWListener.Service(name: invite.id, type: "_fcparty._tcp")
-                    l.newConnectionHandler = { [weak self] c in
+                    l.newConnectionHandler = { [weak self = self] c in
                         guard let self, self.generation == token, self.peers.count < 8 else { c.cancel(); return }
                         self.attach(c, token: token)
                     }
-                    l.stateUpdateHandler = { [weak self] state in
+                    l.stateUpdateHandler = { [weak self = self] state in
                         guard let self, self.generation == token else { return }
                         if case .ready = state { self.emit(["type":"status", "message":"Сессия готова. Покажите приглашение соседнему iPhone."]) }
-                        if case .failed(let error) = state { self.stopInternal(); self.emit(["type":"error", "message":error.localizedDescription]) }
+                        if case .failed(let error) = state { self.stopInternal(); self.emit(["type":"stopped", "message":error.localizedDescription]) }
                     }
                     l.start(queue: self.queue); self.setActive(true)
                     completion(.success(["invite":try JSONSerialization.jsonObject(with: JSONEncoder().encode(invite))]))
@@ -66,19 +66,19 @@ final class PartyTransport {
                     self.stopInternal(); let token = self.generation
                     let b = NWBrowser(for: .bonjour(type: "_fcparty._tcp", domain: nil), using: Self.parameters(key: key))
                     self.browser = b
-                    b.browseResultsChangedHandler = { [weak self] results, _ in
+                    b.browseResultsChangedHandler = { [weak self = self] results, _ in
                         guard let self, self.generation == token, self.browser != nil else { return }
                         guard let match = results.first(where: { if case .service(let name, _, _, _) = $0.endpoint { return name == invite.id }; return false }) else { return }
                         self.browser?.cancel(); self.browser = nil; self.timeout?.cancel()
                         self.attach(NWConnection(to: match.endpoint, using: Self.parameters(key: key)), token: token)
                     }
-                    b.stateUpdateHandler = { [weak self] state in
+                    b.stateUpdateHandler = { [weak self = self] state in
                         guard let self, self.generation == token else { return }
-                        if case .failed(let error) = state { self.stopInternal(); self.emit(["type":"error", "message":error.localizedDescription]) }
+                        if case .failed(let error) = state { self.stopInternal(); self.emit(["type":"stopped", "message":error.localizedDescription]) }
                     }
-                    let timeout = DispatchWorkItem { [weak self] in
+                    let timeout = DispatchWorkItem { [weak self = self] in
                         guard let self, self.generation == token, self.browser != nil else { return }
-                        self.stopInternal(); self.emit(["type":"error", "message":"Ведущий не найден за 30 секунд. Проверьте локальную сеть и близость устройств."])
+                        self.stopInternal(); self.emit(["type":"stopped", "message":"Ведущий не найден за 30 секунд. Проверьте локальную сеть и близость устройств."])
                     }
                     self.timeout = timeout; self.queue.asyncAfter(deadline: .now()+30, execute: timeout)
                     b.start(queue: self.queue); self.setActive(true); completion(.success([:]))
@@ -88,11 +88,12 @@ final class PartyTransport {
                     let frame = try Wire.frame(data)
                     guard p.pendingBytes + frame.count <= 640_016 else { throw PartyFailure.invalid("Очередь отправки переполнена") }
                     p.pendingBytes += frame.count; let token = self.generation
-                    p.connection.send(content: frame, completion: .contentProcessed { [weak self, weak p] error in
-                        guard let self, let p, self.generation == token else { return }
+                    p.connection.send(content: frame, completion: .contentProcessed { [weak self = self, weak p] error in
+                        guard let self, let p, self.generation == token else { completion(.failure(PartyFailure.invalid("Отправка отменена"))); return }
                         p.pendingBytes = max(0, p.pendingBytes-frame.count)
-                        if let error { self.close(id, error: error.localizedDescription) }
-                    }); completion(.success([:]))
+                        if let error { self.close(id, error: error.localizedDescription); completion(.failure(error)) }
+                        else { completion(.success([:])) }
+                    })
                 case "stop": self.stopInternal(); completion(.success([:]))
                 default: throw PartyFailure.invalid("Неизвестная команда")
                 }
@@ -111,31 +112,33 @@ final class PartyTransport {
         guard let peer = peers.removeValue(forKey: id) else { return }; peer.connection.cancel()
         if let error { emit(["type":"error", "message":error]) }
         if peer.opened { emit(["type":"peer-close", "peerId":id]) }
-        if listener == nil && browser == nil && peers.isEmpty { setActive(false) }
+        if listener == nil && browser == nil && peers.isEmpty { setActive(false); emit(["type":"stopped", "message":error ?? "Связь завершена. Подключитесь по новому приглашению."]) }
     }
     private func attach(_ c: NWConnection, token: UUID) {
         guard peers.count < 8 else { c.cancel(); return }
         let id = UUID().uuidString, peer = Peer(c); peers[id] = peer
-        c.stateUpdateHandler = { [weak self, weak peer] state in
+        c.stateUpdateHandler = { [weak self = self, weak peer] state in
             guard let self, let peer, self.generation == token, self.peers[id] === peer else { return }
             switch state {
             case .ready:
                 if !peer.opened { peer.opened = true; self.emit(["type":"peer-open", "peerId":id]); self.receive(id, count: 4, header: true, token: token) }
             case .failed(let error): self.close(id, error: "TLS/соединение: " + error.localizedDescription)
-            case .waiting(let error): self.close(id, error: "Соединение недоступно: " + error.localizedDescription)
+            case .waiting(let error):
+                if peer.opened || (error as NSError).code == -9820 { self.close(id, error: "Соединение недоступно: " + error.localizedDescription) }
+                else { self.emit(["type":"status", "message":"Ожидаем прямую связь с устройством…"]) }
             case .cancelled: self.close(id)
             default: break
             }
         }
         c.start(queue: queue)
-        queue.asyncAfter(deadline: .now()+15) { [weak self, weak peer] in
+        queue.asyncAfter(deadline: .now()+15) { [weak self = self, weak peer] in
             guard let self, let peer, self.generation == token, self.peers[id] === peer, !peer.opened else { return }
             self.close(id, error: "Истекло время TLS-подключения")
         }
     }
     private func receive(_ id: String, count: Int, header: Bool, token: UUID) {
         guard let p = peers[id] else { return }
-        p.connection.receive(minimumIncompleteLength: count, maximumLength: count) { [weak self, weak p] data, _, ended, error in
+        p.connection.receive(minimumIncompleteLength: count, maximumLength: count) { [weak self = self, weak p] data, _, ended, error in
             guard let self, let p, self.generation == token, self.peers[id] === p else { return }
             do {
                 if let error { throw error }
