@@ -3,7 +3,7 @@ window.FCDrive=(()=>{
  const CLIENT_ID='179004700108-7k24hntra35o7m47nr2r3b6rjjis5206.apps.googleusercontent.com';
  const SCOPE='https://www.googleapis.com/auth/drive.file';
  const READ_SCOPE='https://www.googleapis.com/auth/drive.readonly';let readToken='',readExpires=0;
- let token='',expires=0,loading=null,running=false,files=[],folder='',status='Подключите тот же Google-аккаунт на компьютере и телефоне.';
+ let token='',expires=0,grantedScopes='',loading=null,running=false,files=[],folder='',status='Подключите тот же Google-аккаунт на компьютере и телефоне.';
  const valid=()=>!!token&&Date.now()<expires;
  function note(text){status=text;const el=document.getElementById('drive-status');if(el)el.textContent=text}
  function identity(){if(window.google?.accounts?.oauth2)return Promise.resolve();if(loading)return loading;loading=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.onload=resolve;script.onerror=()=>{loading=null;script.remove();reject(Error('Не удалось загрузить вход Google. Проверьте интернет.'))};document.head.append(script)});return loading}
@@ -50,13 +50,14 @@ window.FCDrive=(()=>{
   }finally{running=false}
  }
  function connect(){
+  if(valid()){sync('download').catch(e=>note(e.message));return}
   if(!window.google?.accounts?.oauth2){note('Подождите загрузки входа Google и нажмите ещё раз.');identity().catch(e=>note(e.message));return}
   const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:result=>{
-    if(result.error){note('Вход Google: '+result.error);return}token=result.access_token;expires=Date.now()+(+result.expires_in||3600)*1000-30000;files=[];folder='';note('Google Диск подключён.');sync('download').catch(e=>note(e.message));
-  },error_callback:()=>note('Вход отменён или окно входа заблокировано браузером.')});client.requestAccessToken({prompt:'select_account'});
+    if(result.error){note('Вход Google: '+result.error);return}token=result.access_token;grantedScopes=result.scope||'';expires=Date.now()+(+result.expires_in||3600)*1000-30000;files=[];folder='';note('Google Диск подключён.');sync('download').catch(e=>note(e.message));
+  },error_callback:()=>note('Вход отменён или окно входа заблокировано браузером.')});client.requestAccessToken({prompt:''});
  }
  function open(){sheet.innerHTML='<div class="panel" role="dialog" aria-label="Google Диск — минусы"><div class="panel-top"><h2 class="ptitle">Google Диск · минусы</h2><button class="btn" data-act="close">Закрыть</button></div><p>Минусы хранятся в папке «FireChords — минусы» вашего Диска и скачиваются в память устройства для игры без интернета.</p><p id="drive-status" role="status"></p><div class="actions" style="flex-wrap:wrap"><button class="btn primary" data-drive="connect">Войти и скачать недостающие</button><button class="btn" data-drive="upload">Загрузить минусы этого устройства на Диск</button><button class="btn" data-drive="download">Скачать недостающие на это устройство</button><button class="btn" data-drive="disconnect">Отключить</button></div><p class="hint">Используйте один Google-аккаунт и одинаковые названия песен и исполнителей на устройствах. Уже имеющиеся файлы не заменяются и не удаляются. После замены минуса его облачную копию пока нужно удалить вручную в папке Диска и загрузить заново. Вход Google требуется при новом сеансе; офлайн-проигрывание скачанных файлов работает без входа.</p></div>';sheet.hidden=false;note(status);identity().catch(e=>note(e.message))}
- document.addEventListener('click',e=>{const b=e.target.closest('[data-drive]');if(!b)return;const action=b.dataset.drive;if(action==='connect')connect();else if(action==='disconnect'){if(running){note('Дождитесь окончания синхронизации.');return}token='';expires=0;readToken='';readExpires=0;files=[];folder='';note('Диск отключён. Скачанные минусы остались на устройстве.')}else sync(action).catch(e=>note(e.message))});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-drive]');if(!b)return;const action=b.dataset.drive;if(action==='connect')connect();else if(action==='disconnect'){if(running){note('Дождитесь окончания синхронизации.');return}token='';expires=0;grantedScopes='';readToken='';readExpires=0;files=[];folder='';note('Диск отключён. Скачанные минусы остались на устройстве.')}else sync(action).catch(e=>note(e.message))});
 
  async function uploadStemBlob(metadata,blob){
   if(blob.size>100*1024*1024)throw Error('Стем больше 100 МБ');
@@ -86,8 +87,9 @@ window.FCDrive=(()=>{
  function folderId(link){let url;try{url=new URL(link)}catch{throw Error('Вставьте ссылку на папку Google Диска')}const match=url.pathname.match(/\/folders\/([a-zA-Z0-9_-]+)/);if(url.protocol!=='https:'||url.hostname!=='drive.google.com'||!match)throw Error('Нужна ссылка вида https://drive.google.com/drive/folders/…');return match[1]}
  function authorizeFolderRead(){
   if(readToken&&Date.now()<readExpires)return Promise.resolve();
+  if(valid()&&grantedScopes.split(/\s+/).includes(READ_SCOPE)){readToken=token;readExpires=expires;return Promise.resolve()}
   if(!window.google?.accounts?.oauth2){identity().catch(e=>note(e.message));return Promise.reject(Error('Вход Google загружается. Нажмите «Проверить папку» ещё раз через несколько секунд.'))}
-  return new Promise((resolve,reject)=>{const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:READ_SCOPE,include_granted_scopes:false,callback:r=>{if(r.error){reject(Error('Google: '+r.error));return}if(!r.access_token){reject(Error('Google не выдал доступ на чтение'));return}readToken=r.access_token;readExpires=Date.now()+(+r.expires_in||3600)*1000-30000;resolve()},error_callback:()=>reject(Error('Вход отменён или окно Google заблокировано'))});client.requestAccessToken({prompt:'consent'})});
+  return new Promise((resolve,reject)=>{const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:READ_SCOPE,include_granted_scopes:false,callback:r=>{if(r.error){reject(Error('Google: '+r.error));return}if(!r.access_token){reject(Error('Google не выдал доступ на чтение'));return}readToken=r.access_token;readExpires=Date.now()+(+r.expires_in||3600)*1000-30000;resolve()},error_callback:()=>reject(Error('Вход отменён или окно Google заблокировано'))});client.requestAccessToken({prompt:''})});
  }
  async function folderRead(path){
   if(!readToken||Date.now()>=readExpires)throw Error('Повторите «Проверить папку», чтобы обновить доступ Google');const response=await fetch('https://www.googleapis.com/drive/v3/'+path,{headers:{Authorization:'Bearer '+readToken}});
