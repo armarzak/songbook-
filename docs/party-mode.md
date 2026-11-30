@@ -35,3 +35,13 @@ The Party dialog includes an optional “Помощь для точки дост
 “Диагностика связи” shows signaling / ICE / connection / data-channel states, local and remote candidate counts, mDNS counts, RTT and age of the last received state. It includes no SDP, passwords or full IP addresses. The user can report this diagnostic text to distinguish failed routing from missing song timing. Upstream background: https://webkit.org/blog/7763/a-closer-look-into-webrtc/
 
 The Chrome integration test also exercises the camera-assisted path with fake camera devices, verifies tracks are stopped, and checks diagnostic candidate counts. Physical hotspot tests remain required.
+
+## Native iPhone prototype (v201)
+
+The iPhone container under `ios/` bundles the songbook and supplies `window.FCNativeParty` before the page loads. When this bridge is present, Party uses Apple peer-to-peer networking rather than WebRTC. The ordinary website keeps the existing QR/WebRTC flow. A native invitation cannot be joined from Safari; the installed native app is required on both iPhones.
+
+The leader creates one QR invitation for all participants. It contains a random service ID and a 256-bit room key; the guest needs no response QR. Treat the invitation as a password. Leaving the room discards it. Diagnostics omit the key. The native transport uses a length-framed TLS-PSK connection and Bonjour discovery with peer-to-peer enabled; the exact build and device validation status is recorded in `ios/README.md`.
+
+After the native channel opens, both modes use the same song/state messages, latency estimate, leader-only audio and participant display preferences. Keep Wi-Fi and Bluetooth enabled and grant local-network access. Keep the apps in the foreground. This is a prototype pending physical iPhone-to-iPhone testing with internet and hotspot disabled; successful browser or simulator tests alone do not prove radio connectivity.
+
+`node tests/party-native.test.cjs` uses a mocked native bridge in isolated Chrome tabs to verify one-way QR invitation, song/time sync, pause/seek, silent guests, independent karaoke, disconnect and secret-free diagnostics. It does not simulate Apple's radio transport. The existing WebRTC test remains the regression check for the website.

@@ -14,6 +14,9 @@ window.FCParty = (() => {
   function requestSync(){if(isGuest()&&guest)send(guest,{type:'sync-request'})}
   let scanParts=FCPProtocol.collector();
   let cameraAssist=false;const handshakeStreams=new Set();
+  let nativeInvite=null,nativeGeneration=0;
+  const nativeAvailable=()=>typeof window.FCNativeParty?.request==='function';
+  const nativeCall=(op,payload={})=>window.FCNativeParty.request(op,payload);
   const badge=document.createElement('button');
   badge.className='party-badge';badge.hidden=true;badge.addEventListener('click',open);
   document.body.append(badge);
@@ -26,7 +29,7 @@ window.FCParty = (() => {
       const counts=sdp=>{const lines=(sdp||'').split('\n').filter(l=>l.startsWith('a=candidate:'));return {total:lines.length,mdns:lines.filter(l=>l.includes('.local')).length,udp:lines.filter(l=>/ udp /i.test(l)).length}};
       return {connection:pc.connectionState,ice:pc.iceConnectionState,signaling:pc.signalingState,local:counts(pc.localDescription?.sdp),remote:counts(pc.remoteDescription?.sdp)};
     };
-    return {role:role||'none',cameraAssist,visibility:document.visibilityState,participants:activePeers().length,receivedAgoMs:received?Math.round(performance.now()-received.at):null,hasSong:!!current,markedLines:timing.marks.filter(v=>v!=null).length,peers:[...peers.values()].map(p=>({...describe(p.pc),channel:p.dc?.readyState||'none',rttMs:p.rtt?Math.round(p.rtt):null}))};
+    return {role:role||'none',transport:nativeAvailable()?'apple-peer-to-peer':'webrtc',cameraAssist,visibility:document.visibilityState,participants:activePeers().length,receivedAgoMs:received?Math.round(performance.now()-received.at):null,hasSong:!!current,markedLines:timing.marks.filter(v=>v!=null).length,peers:[...peers.values()].map(p=>({...(p.native?{connection:p.dc.readyState,transport:'apple-peer-to-peer'}:describe(p.pc)),channel:p.dc?.readyState||'none',rttMs:p.rtt?Math.round(p.rtt):null}))};
   }
   function updateStatus(){
     const connected=guest?.dc?.readyState==='open';
@@ -48,6 +51,7 @@ window.FCParty = (() => {
   }
   function closeUI(){uiEpoch++;for(const s of handshakeStreams)s.getTracks().forEach(t=>t.stop());handshakeStreams.clear();stopScanner();clearInterval(qrTimer);qrTimer=0}
   function stop(){
+    nativeGeneration++;nativeInvite=null;if(nativeAvailable())nativeCall('stop').catch(()=>{});
     closeUI();cancelAnimationFrame(frame);frame=0;if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}
     for(const p of peers.values()){clearTimeout(p.waitTimer);p.pc.close()}
     peers.clear();role='';guest=null;received=null;current=null;qrFrames=[];outputPeer=null;
@@ -154,6 +158,38 @@ window.FCParty = (() => {
     dc.onclose=()=>{if(isGuest())received=null;updateStatus()};
     dc.onerror=()=>say('Сбой локальной связи Party');
   }
+  function validateNativeInvite(v){
+    if(v?.app!=='FireChordsNativeParty'||v.version!==1||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v.id)||!/^[a-f0-9]{64}$/i.test(v.key))throw Error('Некорректное приглашение прямого Party');
+    return {app:v.app,version:1,id:v.id,key:v.key};
+  }
+  async function nativeHost(){
+    if(isGuest())throw Error('Сначала выйдите из текущей Party');
+    if(role==='host'&&nativeInvite){open();return}
+    const epoch=++nativeGeneration;role='host';updateStatus();
+    try{const result=await nativeCall('host');if(epoch!==nativeGeneration)return;nativeInvite=validateNativeInvite(result?.invite);qrFrames=['FCPN1|'+JSON.stringify(nativeInvite)];qrIndex=0;outputKind='offer';open()}
+    catch(e){if(epoch===nativeGeneration)stop();throw e}
+  }
+  async function nativeJoin(value){
+    if(role)throw Error('Сначала выйдите из текущей Party');
+    const epoch=++nativeGeneration;role='guest';window.FCStems?.pause(true);trackStop();metroStop();FireAlbumShelf.stop();stopAuto();closeHitmos();updateStatus();
+    try{await nativeCall('join',{invite:value});if(epoch!==nativeGeneration)return;qrFrames=[];open();if(!guest)say('Ищем ведущего рядом. Разрешите локальную сеть и держите оба приложения открытыми.')}
+    catch(e){if(epoch===nativeGeneration)stop();throw e}
+  }
+  addEventListener('fc-native-party',event=>{
+    if(!nativeAvailable()||!role)return;const m=event.detail;if(!m||typeof m.type!=='string')return;
+    if(m.type==='stopped'){stop();if(document.querySelector('.party-panel'))open();say(typeof m.message==='string'?m.message.slice(0,500):'Прямой Party остановлен. Создайте новое приглашение.');return}
+    if(m.type==='status'||m.type==='error'){if(typeof m.message==='string')say(m.message.slice(0,500));return}
+    if(typeof m.peerId!=='string'||!/^[-a-zA-Z0-9]{1,80}$/.test(m.peerId))return;
+    if(m.type==='peer-open'){
+      if(peers.has(m.peerId))return;if(role==='host'&&activePeers().length>=8)return;
+      if(isGuest()&&guest&&guest.dc.readyState==='open')return;
+      const dc={readyState:'open',bufferedAmount:0,send(data){nativeCall('send',{peerId:m.peerId,data}).catch(e=>{p.songKey=null;say(e.message||'Сбой прямой связи')})}},p={id:m.peerId,native:true,pc:{close(){dc.readyState='closed'}}};
+      peers.set(p.id,p);if(isGuest())guest=p;bindChannel(p,dc);dc.onopen();return;
+    }
+    const p=peers.get(m.peerId);if(!p?.native)return;
+    if(m.type==='message')onMessage(p,{data:m.data});
+    if(m.type==='peer-close'){p.dc.readyState='closed';p.dc.onclose();peers.delete(p.id)}
+  });
   function createPeer(id){
     const pc=new RTCPeerConnection({iceServers:[]}),p={id,pc};peers.set(id,p);
     pc.ondatachannel=e=>bindChannel(p,e.channel);
@@ -171,6 +207,7 @@ window.FCParty = (() => {
     return pc.localDescription.toJSON();
   }
   function supported(){
+    if(nativeAvailable())return;
     if(!window.RTCPeerConnection||!window.CompressionStream||!window.DecompressionStream)throw Error('Для Party нужен современный Safari или Chrome');
   }
   async function prepareDescription(pc,make){
@@ -189,6 +226,7 @@ window.FCParty = (() => {
     }finally{if(media){media.getTracks().forEach(t=>t.stop());handshakeStreams.delete(media)}}
   }
   async function invite(){
+    if(nativeAvailable())return nativeHost();
     supported();if(isGuest())throw Error('Сначала выйдите из текущей Party');
     for(const p of peers.values())if(p.dc?.readyState!=='open'){p.pc.close();clearTimeout(p.waitTimer);peers.delete(p.id)}
     if(activePeers().length>=8)throw Error('В этой версии можно подключить до 8 участников');
@@ -226,6 +264,8 @@ window.FCParty = (() => {
     document.getElementById('party-qr-page').textContent=`QR ${qrIndex+1} из ${qrFrames.length}`;
   }
   async function acceptFrame(text){
+    if(text.startsWith('FCPN1|')){if(!nativeAvailable())throw Error('Это прямой Party для iPhone. Откройте установленное iPhone-приложение FireChords.');if(text.length>512)throw Error('Некорректное приглашение');let value;try{value=JSON.parse(text.slice(6))}catch{throw Error('Некорректное приглашение прямого Party')}stopScanner();return nativeJoin(validateNativeInvite(value))}
+    if(nativeAvailable())throw Error('Нужен QR прямого Party из iPhone-приложения FireChords');
     const result=await scanParts.add(text);
     say(`Считано частей: ${result.count} из ${result.total}. Держите камеру перед QR.`);
     if(result.value){stopScanner();scanParts.reset();await accept(result.value)}
@@ -246,7 +286,7 @@ window.FCParty = (() => {
           const scale=Math.min(1,900/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
           context.drawImage(video,0,0,canvas.width,canvas.height);
           const image=context.getImageData(0,0,canvas.width,canvas.height),code=jsQR(image.data,image.width,image.height,{inversionAttempts:'dontInvert'});
-          if(code?.data.startsWith('FCP1|')){scanBusy=true;try{await acceptFrame(code.data)}catch(e){say(e.message)}finally{scanBusy=false}}
+          if(code?.data.startsWith('FCP1|')||code?.data.startsWith('FCPN1|')){scanBusy=true;try{await acceptFrame(code.data)}catch(e){say(e.message)}finally{scanBusy=false}}
         }
         if(stream&&epoch===uiEpoch)scanTimer=setTimeout(tick,140);
       };
@@ -262,8 +302,16 @@ window.FCParty = (() => {
       if(!qr)throw Error('QR не найден на изображении');await acceptFrame(qr.data);
     }finally{URL.revokeObjectURL(url)}
   }
+  function openNative(){
+    const hasQR=!!nativeInvite&&qrFrames.length>0;
+    sheet.innerHTML=`<div class="panel party-panel" role="dialog" aria-label="Прямой FireChords Party"><div class="panel-top"><h2 class="ptitle">FireChords Party · рядом</h2><button class="btn" data-act="close">Закрыть</button></div><p id="party-status" role="status"></p><p class="hint">Тестовый прямой режим iPhone. Интернет и точка доступа не требуются. Включите Wi-Fi и Bluetooth, разрешите локальную сеть. Держите приложения на экране. Звук играет у ведущего.</p>
+    ${hasQR?'<h3>Приглашение участникам</h3><p>На другом iPhone откройте FireChords → Party → «Сканировать QR». Ответный QR не нужен. Приглашение содержит ключ доступа: показывайте его только участникам.</p><div id="party-qr" class="party-qr"></div><span id="party-qr-page" hidden></span>':''}
+    <div class="actions">${!isGuest()?'<button class="btn primary" data-party="invite">'+(role?'Показать приглашение':'Я ведущий · создать Party')+'</button>':''}${!role?'<button class="btn" data-party="scan">Сканировать QR</button>':''}</div><video id="party-video" autoplay muted playsinline hidden></video>${!role?'<label class="btn party-upload">Загрузить снимок QR<input id="party-image" type="file" accept="image/*" hidden></label>':''}<p id="party-note" role="status">${isGuest()?'После соединения закройте окно. Гитару, текст или караоке каждый выбирает на своём телефоне.':'Выберите песню и включите локальный минус или стемы. Сохраните их на устройстве заранее.'}</p><details><summary>Диагностика связи</summary><pre id="party-diagnostics" style="white-space:pre-wrap;font-size:12px"></pre></details>${role?'<button class="btn" data-party="stop">Выйти из Party</button>':''}</div>`;
+    sheet.hidden=false;updateStatus();if(hasQR)drawQR();
+  }
   function open(){
     closeUI();const hasQR=qrFrames.length>0;
+    if(nativeAvailable()){openNative();return}
     sheet.innerHTML=`<div class="panel party-panel" role="dialog" aria-label="FireChords Party"><div class="panel-top"><h2 class="ptitle">FireChords Party</h2><button class="btn" data-act="close">Закрыть</button></div>
       <p id="party-status" role="status"></p><p class="hint">Тестовый режим без интернета. Все телефоны подключите к точке доступа ведущего. FireChords, песни и минус сохраните заранее. Звук играет только у ведущего.</p>
       ${hasQR?`<h3>${outputKind==='offer'?'Приглашение участнику':'Ответ ведущему'}</h3><p>${outputKind==='offer'?'Участник: откройте Party → «Сканировать QR» и наведите камеру сюда. Затем ведущий сканирует ответ участника.':'Покажите этот QR ведущему: он нажимает «Сканировать QR» на своём телефоне.'}</p><div id="party-qr" class="party-qr"></div><div class="party-qr-nav"><button class="btn" data-party="prev" aria-label="Предыдущая часть QR">←</button><span id="party-qr-page"></span><button class="btn" data-party="next" aria-label="Следующая часть QR">→</button></div><p class="hint">Части QR меняются автоматически. Для одного участника — одно приглашение.</p>`:''}
