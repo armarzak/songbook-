@@ -580,6 +580,10 @@ body:has(.tabbar) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom,0p
 .metro-direct{margin:16px 0}.metro-direct label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}.metro-direct input{width:100px;font-size:20px;text-align:center}
 .metro-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:22px 0}.metro-presets .btn{height:auto;min-height:66px;padding:10px 4px;display:flex;flex-direction:column;gap:4px;font-size:11px}.metro-presets .btn b{font:700 22px var(--f-mono)}.metro-presets [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .metro-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 12px}.metro-actions .btn{min-height:54px}.metro-reset{margin:0 auto 16px;display:flex}.metro-page .mdots{min-height:24px}
+.metro-transport{display:flex;align-items:center;justify-content:center;gap:16px;margin:24px 0 12px}.metro-page .metro-transport .m-big{margin:0;gap:6px;min-width:0}.metro-page .metro-transport .m-val{min-width:86px}.metro-page .metro-transport .m-val b{font-size:clamp(48px,12vw,76px)}.metro-transport>.btn{min-width:82px;min-height:52px}.metro-transport .m-val span{font-size:11px}.metro-page .metro-actions{grid-template-columns:1fr}.metro-tempo-hint{text-align:center;margin:0 0 12px;font-size:12px;color:var(--muted)}
+#m-num{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize;border-radius:8px}#m-num:focus-visible{outline:2px solid var(--accent);outline-offset:4px}#m-num.tempo-dragging{cursor:grabbing}
+.metro-near-actions{display:flex;justify-content:center;margin:10px 0}.metro-near-actions .btn{min-width:120px;min-height:44px}
+@media(max-width:359px){.metro-transport{gap:8px}.metro-transport .btn.icon{min-width:34px;padding-inline:5px}.metro-transport>.btn{min-width:72px}}
 @media(max-width:359px){.metro-page{padding:14px}.metro-page .m-val{min-width:130px}.metro-page .m-row{flex-wrap:wrap}}
 .metro .m-big{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 10px}
 .metro .m-val{display:flex;flex-direction:column;align-items:center;min-width:110px}
@@ -2558,12 +2562,22 @@ function metroSet(bpm){
   if(!Number.isFinite(bpm))return;
   M.bpm=Math.min(240,Math.max(30,Math.round(bpm)));
   const padInput=document.getElementById('pads-bpm');if(padInput&&document.activeElement!==padInput)padInput.value=M.bpm;
-  const n=document.getElementById('m-num'); if(n)n.textContent=M.bpm;
+  const n=document.getElementById('m-num'); if(n){n.textContent=M.bpm;n.setAttribute('aria-valuenow',M.bpm)}
   const r=document.getElementById('m-bpm'); if(r&&+r.value!==M.bpm)r.value=M.bpm;
   document.querySelectorAll('.metrobtn .lbl').forEach(l=>l.textContent=M.bpm);
   const input=document.getElementById('metro-direct');if(input&&document.activeElement!==input)input.value=M.bpm;
   document.querySelectorAll('[data-act="m-preset"]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===M.bpm)));
   metroSave();
+}
+function metroTempoGestures(){
+  const el=document.getElementById('m-num');if(!el)return;
+  el.tabIndex=0;el.setAttribute('role','spinbutton');el.setAttribute('aria-label','Темп: потяните вверх или вниз');el.setAttribute('aria-valuemin','30');el.setAttribute('aria-valuemax','240');el.setAttribute('aria-valuenow',M.bpm);
+  let drag=null;
+  el.addEventListener('pointerdown',e=>{if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return;drag={id:e.pointerId,y:e.clientY,bpm:M.bpm};el.setPointerCapture(e.pointerId);el.classList.add('tempo-dragging');e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;metroSet(drag.bpm+Math.round((drag.y-e.clientY)/5))});
+  const end=e=>{if(drag?.id!==e.pointerId)return;drag=null;el.classList.remove('tempo-dragging');if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId)};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);el.addEventListener('lostpointercapture',end);
+  el.addEventListener('keydown',e=>{const step={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:5,PageDown:-5}[e.key];if(step||e.key==='Home'||e.key==='End'){e.preventDefault();metroSet(e.key==='Home'?30:e.key==='End'?240:M.bpm+step)}});
 }
 function metroSave(){
   if(S.view==='metronome'){lsSet(S.view==='drums'?'sb.drums':'sb.metro',JSON.stringify({bpm:M.bpm,beats:M.beats,sound:M.sound||'click',clickVoice:metroVoice(M.clickVoice),groove:M.groove||'rock',volume:M.volume??.7,padMode:!!M.padMode,padParts:FireDrums.cleanParts(M.padParts),drummer:FireDrums.settings(M.drummer),clickBeats:M.clickBeats||M.beats}));return}
@@ -2603,20 +2617,20 @@ function openMetro(drums=false){
       <button class="btn icon" data-act="m-step" data-d="1" aria-label="Быстрее на 1">+</button>
       <button class="btn icon" data-act="m-step" data-d="5" aria-label="Быстрее на 5">+5</button>
     </div>
+    <div class="metro-near-actions"><button class="btn primary" id="m-toggle" data-act="m-toggle" aria-pressed="${M.on}">${M.on?'Стоп':'Старт'}</button></div>
     <input type="range" id="m-bpm" min="30" max="240" step="1" value="${M.bpm}" aria-label="Темп">
     <div class="mdots">${Array.from({length:M.beats},(_,i)=>`<i class="${i===0?'acc':''}"></i>`).join('')}</div>
     ${drums?metroDrumControls():metroVoiceControls()}
     <div class="m-row"><span class="cap">Размер</span><div class="seg" role="group" aria-label="Долей в такте">${[2,3,4,6].map(n=>`<button data-act="m-beats" data-v="${n}" aria-pressed="${M.beats===n}">${n===6?'6/8':n+'/4'}</button>`).join('')}</div></div>
     <div class="actions" style="justify-content:space-between">
       <button class="btn" data-act="m-tap">Тап</button>
-      <button class="btn primary" id="m-toggle" data-act="m-toggle">${M.on?'Стоп':'Старт'}</button>
     </div>
     <div class="m-row"><span class="cap">Отсчёт перед стартом</span><div class="seg" role="group" aria-label="Отсчёт перед стартом"><button data-act="ci" data-v="1" aria-pressed="${countInOn()}">Вкл</button><button data-act="ci" data-v="0" aria-pressed="${!countInOn()}">Выкл</button></div></div>
     ${FCBackingTempo.html(findSong(S.cur))}
     <p class="hint">Отсчёт: перед минусом и автопрокруткой метроном отсчитывает один такт в темпе песни. Быстро включить или выключить — кнопка «1·2·3·4» внизу песни.</p>
     <p class="hint">«Тап»: нажмите несколько раз в ритм песни, и темп подстроится. Темп, размер, выбранный бит и громкость запоминаются для этой песни. Закройте окно — барабаны продолжат играть, пока вы читаете текст.</p>
   </div>`;
-  sheet.hidden=false;metroRhythmUI();metroUI();
+  sheet.hidden=false;metroRhythmUI();metroUI();metroTempoGestures();
 }
 function metroPageBeats(){
   document.querySelectorAll('.metro .mdots').forEach(dots=>dots.innerHTML=Array.from({length:M.beats},(_,i)=>`<i class="${i===0?'acc':''}"></i>`).join(''));
@@ -2651,16 +2665,17 @@ function renderMetronome(drums=false){
   app.innerHTML=`<header class="bar"><div class="bar-in library-head"><button class="brand" type="button" data-act="brand-home" aria-label="Fire Chords — все песни"><span class="brand-mark">${LOGO}</span><span>Fire Chords</span></button>${settingsButton()}</div></header>
     <main class="wrap"><section id="metro-page" class="metro metro-page" aria-label="Метроном"><h1>${drums?'Барабаны':'Метроном'}</h1><p class="hint">Играй под щелчки или барабанный ритм.</p>
 
-    <div class="m-big"><button class="btn icon" data-act="m-step" data-d="-1" aria-label="Медленнее на один удар">−</button><div class="m-val"><b id="m-num">${M.bpm}</b><span>ударов в минуту</span></div><button class="btn icon" data-act="m-step" data-d="1" aria-label="Быстрее на один удар">+</button></div>
+    <div class="metro-transport"><div class="m-big"><button class="btn icon" data-act="m-step" data-d="-1" aria-label="Медленнее на один удар">−</button><div class="m-val"><b id="m-num">${M.bpm}</b><span>ударов в минуту</span></div><button class="btn icon" data-act="m-step" data-d="1" aria-label="Быстрее на один удар">+</button></div><button class="btn primary" id="m-toggle" data-act="m-toggle" aria-pressed="${M.on}">${M.on?'Стоп':'Старт'}</button></div>
+    <p class="metro-tempo-hint">Потяните число вверх или вниз, чтобы изменить темп</p>
     <div class="mdots" aria-label="Доли такта"></div>
     ${drums?metroDrumControls():metroVoiceControls()}
     <label class="metro-range-label" for="m-bpm">Темп</label><input type="range" id="m-bpm" min="30" max="240" value="${M.bpm}" aria-label="Темп метронома"><div class="metro-range"><span>30</span><span>240</span></div>
     <div class="metro-direct"><label>Ввести темп<input id="metro-direct" type="number" inputmode="numeric" min="30" max="240" value="${M.bpm}"></label></div>
     <div class="m-row"><span class="cap">Размер</span><div class="seg" role="group" aria-label="Размер такта">${[2,3,4,6].map(n=>`<button data-act="m-beats" data-v="${n}">${n===6?'6/8':n+'/4'}</button>`).join('')}</div></div>
     <div class="metro-presets" role="group" aria-label="Готовые темпы">${[[60,'Баллада'],[80,'Медленно'],[120,'Умеренно'],[140,'Быстро'],[180,'Очень быстро']].map(([bpm,label])=>`<button class="btn" data-act="m-preset" data-v="${bpm}" aria-pressed="${M.bpm===bpm}"><span>${label}</span><b>${bpm}</b></button>`).join('')}</div>
-    <div class="metro-actions"><button class="btn" data-act="m-tap">Tap — задать ритм</button><button class="btn primary" id="m-toggle" data-act="m-toggle" aria-pressed="false">Старт</button></div>
+    <div class="metro-actions"><button class="btn" data-act="m-tap">Tap — задать ритм</button></div>
     <button class="btn metro-reset" data-act="m-reset">Сбросить</button><p class="hint">Метроном выделяет первую долю. В барабанном режиме звучит выбранный бит. Для Tap нажми несколько раз в нужном ритме. Настройки сохраняются отдельно от песен.</p></section></main>${tabsHtml(drums?'drums':'metronome')}`;
-  metroRhythmUI();
+  metroRhythmUI();metroTempoGestures();metroUI();
 }
 function metroTap(){
   const now=performance.now();

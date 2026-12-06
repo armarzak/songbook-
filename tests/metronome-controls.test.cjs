@@ -1,0 +1,18 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const section=html.slice(html.indexOf('function metroSet('),html.indexOf('function metroSave('));
+const handlers={},attrs={},classes=new Set();let capture=null,saves=0;
+const el={textContent:'120',tabIndex:-1,setAttribute:(k,v)=>attrs[k]=String(v),addEventListener:(k,fn)=>handlers[k]=fn,setPointerCapture:id=>capture=id,hasPointerCapture:id=>capture===id,releasePointerCapture:()=>capture=null,classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)}};
+const range={value:120},input={value:120};
+const ctx={M:{bpm:120},document:{getElementById:id=>({'m-num':el,'m-bpm':range,'metro-direct':input}[id]||null),querySelectorAll:()=>[],activeElement:null},metroSave:()=>saves++};
+vm.createContext(ctx);vm.runInContext(section,ctx);ctx.metroTempoGestures();
+const event=(extra={})=>({isPrimary:true,pointerType:'touch',pointerId:1,clientY:100,preventDefault(){this.prevented=true},...extra});
+handlers.pointerdown(event());handlers.pointermove(event({clientY:50}));assert.equal(ctx.M.bpm,130);assert.equal(range.value,130);assert.equal(input.value,130);assert.equal(attrs['aria-valuenow'],'130');
+handlers.pointermove(event({pointerId:2,clientY:0}));assert.equal(ctx.M.bpm,130,'ignore another finger');
+handlers.pointermove(event({clientY:2000}));assert.equal(ctx.M.bpm,30);handlers.pointermove(event({clientY:-2000}));assert.equal(ctx.M.bpm,240);
+handlers.pointercancel(event());assert.equal(capture,null);assert.ok(!classes.has('tempo-dragging'));handlers.pointermove(event({clientY:100}));assert.equal(ctx.M.bpm,240,'cancel ends drag');
+ctx.metroSet(120);handlers.pointerdown(event({pointerType:'mouse',button:2}));handlers.pointermove(event({clientY:0}));assert.equal(ctx.M.bpm,120,'ignore right button');
+handlers.pointerdown(event({pointerType:'mouse',button:0}));handlers.pointermove(event({clientY:150}));assert.equal(ctx.M.bpm,110);handlers.pointerup(event());assert.equal(capture,null);
+handlers.keydown(event({key:'ArrowUp'}));assert.equal(ctx.M.bpm,111);handlers.keydown(event({key:'PageDown'}));assert.equal(ctx.M.bpm,106);handlers.keydown(event({key:'End'}));assert.equal(ctx.M.bpm,240);handlers.keydown(event({key:'Home'}));assert.equal(ctx.M.bpm,30);assert.ok(saves>0);
+for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g))if(!m[1].includes('application/json')&&m[2].trim())new vm.Script(m[2]);
+console.log('PASS gesture handlers: touch/mouse, limits, extra finger, cancellation, right click, keyboard, control synchronization and saving; inline syntax');
