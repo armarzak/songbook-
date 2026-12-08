@@ -2,3 +2,16 @@
 .stems-mini{width:100%;min-width:0;display:flex;flex-direction:column;gap:4px}.stems-mini-top{display:flex;align-items:center;justify-content:space-between}.stems-mini>input{width:100%;min-width:0;margin:0;height:24px;accent-color:var(--accent)}.stems-mini-parts{display:flex;gap:4px;flex-wrap:wrap}.stems-mini-parts button{display:flex;flex:1 0 36px;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:38px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted)}.stems-mini-parts svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.stems-mini-parts span{font:500 9px var(--f-body)}.stems-mini-parts button[aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent)}
 .party-guest .stems-mini{display:none!important}
 .stems-mini-top{flex:0 0 auto}
+
+/* Keep manual scrolling off the lyrics and ordinary transports out of stem playback. */
+#scroll-dock{position:fixed;right:calc(8px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);z-index:25;width:56px}
+#scroll-dock:empty,body:not(.has-tools) #scroll-dock,body:has(#tools[hidden]) #scroll-dock,body.stems-playing #scroll-dock{display:none!important}
+#scroll-dock .grp.scroll{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:1px solid var(--line);border-radius:16px;background:var(--bar);box-shadow:0 3px 14px #0002}
+#scroll-dock button{min-width:44px;min-height:40px;padding:4px;border:0;border-radius:8px;background:transparent;color:var(--fg)}
+#scroll-dock button svg{width:20px;height:20px}
+#scroll-dock .speed{display:flex;flex-direction:column-reverse;align-items:center;gap:6px;width:44px}
+#scroll-dock .speed .cap{font-size:10px}
+#scroll-dock input{writing-mode:vertical-lr;direction:rtl;width:32px;height:140px;margin:0;accent-color:var(--accent);touch-action:none}
+body.has-tools:has(#scroll-dock .scroll):not(.stems-playing) .song-wrap{padding-right:76px!important}
+body.stems-playing #tools .trackgrp:not(.stems-mini-top),body.stems-playing #tools .wavebar,body.stems-playing #tools .tbreak{display:none!important}
+@media(max-height:420px){#scroll-dock input{height:85px}#scroll-dock .grp.scroll{gap:2px;padding-block:4px}}
