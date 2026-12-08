@@ -1,0 +1,531 @@
+{
+  "verified": [
+    {
+      "artist": "Vance Joy",
+      "title": "Riptide",
+      "url": "https://www.amalgama-lab.com/songs/v/vance_joy/riptide.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Viva La Vida",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/viva_la_vida.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "The Scientist",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/the_scientist.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Yellow",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/yellow.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Warning sign",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/warning_sign.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Magic",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/magic.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "A Sky Full Of Stars",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/a_sky_full_of_stars.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Paradise",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/paradise.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Fix You",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/fix_you.html"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Hymn For The Weekend",
+      "url": "https://www.amalgama-lab.com/songs/c/coldplay/hymn_for_the_weekend.html"
+    },
+    {
+      "artist": "Oasis",
+      "title": "Wonderwall",
+      "url": "https://www.amalgama-lab.com/songs/o/oasis/wonderwall.html"
+    },
+    {
+      "artist": "Red Hot Chili Peppers",
+      "title": "Snow Hey Oh",
+      "url": "https://www.amalgama-lab.com/songs/r/red_hot_chili_peppers/snow.html",
+      "original": false
+    },
+    {
+      "artist": "Red Hot Chili Peppers",
+      "title": "Cant Stop",
+      "url": "https://www.amalgama-lab.com/songs/r/red_hot_chili_peppers/can_t_stop.html"
+    },
+    {
+      "artist": "Red Hot Chili Peppers",
+      "title": "Californication",
+      "url": "https://www.amalgama-lab.com/songs/r/red_hot_chili_peppers/californication.html"
+    },
+    {
+      "artist": "Eagle-Eye Cherry",
+      "title": "Save Tonight",
+      "url": "https://www.amalgama-lab.com/songs/e/eagle_eye_cherry/save_tonight.html"
+    },
+    {
+      "artist": "3 Doors Down",
+      "title": "Here Without You",
+      "url": "https://www.amalgama-lab.com/songs/3/3_doors_down/here_without_you.html"
+    },
+    {
+      "artist": "3 Doors Down",
+      "title": "When Youre Young",
+      "url": "https://www.amalgama-lab.com/songs/3/3_doors_down/when_you_re_young.html"
+    },
+    {
+      "artist": "Chuck Berry",
+      "title": "Johnny B Goode",
+      "url": "https://www.amalgama-lab.com/songs/c/chuck_berry/johnny_b_goode.html"
+    },
+    {
+      "artist": "The Rembrandts",
+      "title": "Ill Be There For You",
+      "url": "https://www.amalgama-lab.com/songs/r/rembrandts/i_ll_be_there_for_you.html"
+    },
+    {
+      "artist": "Milky Chance",
+      "title": "Stolen Dance",
+      "url": "https://www.amalgama-lab.com/songs/m/milky_chance/stolen_dance.html"
+    },
+    {
+      "artist": "Tito & Tarantula",
+      "title": "After Dark",
+      "url": "https://www.amalgama-lab.com/songs/t/tito_and_tarantula/after_dark.html"
+    },
+    {
+      "artist": "Keane",
+      "title": "Everybodys Changing",
+      "url": "https://www.amalgama-lab.com/songs/k/keane/everybody_s_changing.html"
+    },
+    {
+      "artist": "Keane",
+      "title": "Somewhere Only We Know",
+      "url": "https://www.amalgama-lab.com/songs/k/keane/somewhere_only_we_know.html"
+    },
+    {
+      "artist": "Brainstorm",
+      "title": "Maybe",
+      "url": "https://www.amalgama-lab.com/songs/b/brainstorm/maybe.html"
+    },
+    {
+      "artist": "Muse",
+      "title": "Feeling Good",
+      "url": "https://www.amalgama-lab.com/songs/m/muse/feeling_good.html"
+    },
+    {
+      "artist": "Muse",
+      "title": "Feeling Good",
+      "url": "https://www.amalgama-lab.com/songs/m/muse/feeling_good.html"
+    },
+    {
+      "artist": "Travis",
+      "title": "Sing",
+      "url": "https://www.amalgama-lab.com/songs/t/travis/sing.html"
+    },
+    {
+      "artist": "Travis",
+      "title": "Flowers In The Window",
+      "url": "https://www.amalgama-lab.com/songs/t/travis/flowers_in_the_window.html"
+    },
+    {
+      "artist": "Lifehouse",
+      "title": "You And Me",
+      "url": "https://www.amalgama-lab.com/songs/l/lifehouse/you_and_me.html"
+    },
+    {
+      "artist": "Lifehouse",
+      "title": "Everything",
+      "url": "https://www.amalgama-lab.com/songs/l/lifehouse/everything.html"
+    },
+    {
+      "artist": "Hoobastank",
+      "title": "The Reason",
+      "url": "https://www.amalgama-lab.com/songs/h/hoobastank/the_reason.html"
+    },
+    {
+      "artist": "Hoobastank",
+      "title": "The Reason",
+      "url": "https://www.amalgama-lab.com/songs/h/hoobastank/the_reason.html"
+    },
+    {
+      "artist": "Red hot chilli peppers",
+      "title": "Can’t stop",
+      "url": "https://www.amalgama-lab.com/songs/r/red_hot_chili_peppers/can_t_stop.html"
+    },
+    {
+      "artist": "Bastille",
+      "title": "Pompeii",
+      "url": "https://www.amalgama-lab.com/songs/b/bastille/pompeii.html"
+    },
+    {
+      "artist": "Benson Boone",
+      "title": "Beautiful Things",
+      "url": "https://www.amalgama-lab.com/songs/b/benson_boone/beautiful_things.html"
+    },
+    {
+      "artist": "Maroon 5",
+      "title": "Sugar",
+      "url": "https://www.amalgama-lab.com/songs/m/maroon_5/sugar.html"
+    },
+    {
+      "artist": "Foo Fighters",
+      "title": "Best Of You",
+      "url": "https://www.amalgama-lab.com/songs/f/foo_fighters/best_of_you.html"
+    },
+    {
+      "artist": "Foo Fighters",
+      "title": "Walk",
+      "url": "https://www.amalgama-lab.com/songs/f/foo_fighters/walk.html"
+    },
+    {
+      "artist": "Foo Fighters",
+      "title": "The Pretender",
+      "url": "https://www.amalgama-lab.com/songs/f/foo_fighters/the_pretender.html"
+    },
+    {
+      "artist": "Foo Fighters",
+      "title": "Rope",
+      "url": "https://www.amalgama-lab.com/songs/f/foo_fighters/rope.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "Radioactive",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/radioactive.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "Demons",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/demons.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "On Top Of The World",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/on_top_of_the_world.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "It Comes Back To You",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/it_comes_back_to_you.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "Its Time",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/it_s_time.html"
+    },
+    {
+      "artist": "Imagine Dragons",
+      "title": "Whatever It Takes",
+      "url": "https://www.amalgama-lab.com/songs/i/imagine_dragons/whatever_it_takes.html"
+    },
+    {
+      "artist": "Alex Clare",
+      "title": "Too Close",
+      "url": "https://www.amalgama-lab.com/songs/a/alex_clare/too_close.html"
+    },
+    {
+      "artist": "Kings of Leon",
+      "title": "Use Somebody",
+      "url": "https://www.amalgama-lab.com/songs/k/kings_of_leon/use_somebody.html"
+    },
+    {
+      "artist": "Kings of Leon",
+      "title": "Pyro",
+      "url": "https://www.amalgama-lab.com/songs/k/kings_of_leon/pyro.html"
+    },
+    {
+      "artist": "Kings Of Leon",
+      "title": "Sex On Fire",
+      "url": "https://www.amalgama-lab.com/songs/k/kings_of_leon/sex_on_fire.html"
+    },
+    {
+      "artist": "Red hot chili peppers",
+      "title": "Road tripping",
+      "url": "https://www.amalgama-lab.com/songs/r/red_hot_chili_peppers/road_trippin.html",
+      "original": false
+    },
+    {
+      "artist": "a-ha",
+      "title": "Take On Me",
+      "url": "https://www.amalgama-lab.com/songs/a/a_ha/take_on_me.html"
+    },
+    {
+      "artist": "a-ha",
+      "title": "Summer Moved On",
+      "url": "https://www.amalgama-lab.com/songs/a/a_ha/summer_moved_on.html"
+    },
+    {
+      "artist": "a-ha",
+      "title": "Lifelines",
+      "url": "https://www.amalgama-lab.com/songs/a/a_ha/lifelines.html"
+    },
+    {
+      "artist": "a-ha",
+      "title": "Velvet",
+      "url": "https://www.amalgama-lab.com/songs/a/a_ha/velvet.html"
+    },
+    {
+      "artist": "a-ha",
+      "title": "Forever Not Yours",
+      "url": "https://www.amalgama-lab.com/songs/a/a_ha/forever_not_yours.html"
+    },
+    {
+      "artist": "Radiohead",
+      "title": "Creep",
+      "url": "https://www.amalgama-lab.com/songs/r/radiohead/creep.html"
+    },
+    {
+      "artist": "Radiohead",
+      "title": "Fake plastic trees",
+      "url": "https://www.amalgama-lab.com/songs/r/radiohead/fake_plastic_trees.html"
+    },
+    {
+      "artist": "Radiohead",
+      "title": "No Surprises",
+      "url": "https://www.amalgama-lab.com/songs/r/radiohead/no_surprises.html"
+    },
+    {
+      "artist": "Radiohead",
+      "title": "Karma Police",
+      "url": "https://www.amalgama-lab.com/songs/r/radiohead/karma_police.html"
+    },
+    {
+      "artist": "Radiohead",
+      "title": "Reckoner",
+      "url": "https://www.amalgama-lab.com/songs/r/radiohead/reckoner.html"
+    },
+    {
+      "artist": "Depeche Mode",
+      "title": "Enjoy The Silence",
+      "url": "https://www.amalgama-lab.com/songs/d/depeche_mode/enjoy_the_silence.html"
+    },
+    {
+      "artist": "Depeche Mode",
+      "title": "Personal Jesus Acoustic",
+      "url": "https://www.amalgama-lab.com/songs/d/depeche_mode/personal_jesus.html",
+      "original": false
+    },
+    {
+      "artist": "Young the Giant",
+      "title": "Cough Syrup",
+      "url": "https://www.amalgama-lab.com/songs/y/young_the_giant/cough_syrup.html"
+    },
+    {
+      "artist": "Goo Goo Dolls",
+      "title": "Iris",
+      "url": "https://www.amalgama-lab.com/songs/g/goo_goo_dolls/iris.html"
+    },
+    {
+      "artist": "Linkin Park",
+      "title": "What Ive Done",
+      "url": "https://www.amalgama-lab.com/songs/l/linkin_park/what_i_ve_done.html"
+    },
+    {
+      "artist": "Linkin Park",
+      "title": "Breaking The Habit",
+      "url": "https://www.amalgama-lab.com/songs/l/linkin_park/breaking_the_habit.html"
+    },
+    {
+      "artist": "Linkin Park",
+      "title": "Leave Out All The Rest",
+      "url": "https://www.amalgama-lab.com/songs/l/linkin_park/leave_out_all_the_rest.html"
+    },
+    {
+      "artist": "Foals",
+      "title": "Mountain At My Gates",
+      "url": "https://www.amalgama-lab.com/songs/f/foals/mountain_at_my_gates.html"
+    },
+    {
+      "artist": "Umbrella",
+      "title": "The Baseballs",
+      "url": "https://www.amalgama-lab.com/songs/r/rihanna/umbrella.html",
+      "original": true
+    },
+    {
+      "artist": "Lady Gaga & Bradley Cooper",
+      "title": "Shallow",
+      "url": "https://www.amalgama-lab.com/songs/l/lady_gaga/shallow.html"
+    },
+    {
+      "artist": "The Baseballs",
+      "title": "Hot N Cold Acoustic",
+      "url": "https://www.amalgama-lab.com/songs/k/katy_perry/hot_n_cold.html",
+      "original": true
+    },
+    {
+      "artist": "The Baseballs",
+      "title": "California Gurls",
+      "url": "https://www.amalgama-lab.com/songs/k/katy_perry/california_gurls.html",
+      "original": true
+    },
+    {
+      "artist": "The Baseballs",
+      "title": "This Love",
+      "url": "https://www.amalgama-lab.com/songs/m/maroon_5/this_love.html",
+      "original": true
+    },
+    {
+      "artist": "Torn",
+      "title": "The Baseballs",
+      "url": "https://www.amalgama-lab.com/songs/n/natalie_imbruglia/torn.html",
+      "original": true
+    },
+    {
+      "artist": "Morning Parade",
+      "title": "Under The Stars",
+      "url": "https://www.amalgama-lab.com/songs/m/morning_parade/under_the_stars.html"
+    },
+    {
+      "artist": "London Grammar",
+      "title": "Hey Now",
+      "url": "https://www.amalgama-lab.com/songs/l/london_grammar/hey_now.html"
+    },
+    {
+      "artist": "Harry Styles",
+      "title": "Sign Of The Times",
+      "url": "https://www.amalgama-lab.com/songs/h/harry_styles/sign_of_the_times.html"
+    },
+    {
+      "artist": "Nickelback",
+      "title": "How You Remind Me Acoustic",
+      "url": "https://www.amalgama-lab.com/songs/n/nickelback/how_you_remind_me.html",
+      "original": false
+    },
+    {
+      "artist": "Nickelback",
+      "title": "Rockstar",
+      "url": "https://www.amalgama-lab.com/songs/n/nickelback/rockstar.html"
+    },
+    {
+      "artist": "Nickelback",
+      "title": "Someday",
+      "url": "https://www.amalgama-lab.com/songs/n/nickelback/someday.html"
+    },
+    {
+      "artist": "Nickelback",
+      "title": "When we stand together",
+      "url": "https://www.amalgama-lab.com/songs/n/nickelback/when_we_stand_together.html"
+    },
+    {
+      "artist": "Nickelback",
+      "title": "If Today Was Your Last Day",
+      "url": "https://www.amalgama-lab.com/songs/n/nickelback/if_today_was_your_last_day.html"
+    },
+    {
+      "artist": "Queens Of The Stone Age",
+      "title": "No One Knows",
+      "url": "https://www.amalgama-lab.com/songs/q/queens_of_the_stone_age/no_one_knows.html"
+    },
+    {
+      "artist": "Biffy Clyro",
+      "title": "Black Chandelier Acoustic",
+      "url": "https://www.amalgama-lab.com/songs/b/biffy_clyro/black_chandelier.html",
+      "original": false
+    },
+    {
+      "artist": "Biffy Clyro",
+      "title": "Bubbles",
+      "url": "https://www.amalgama-lab.com/songs/b/biffy_clyro/bubbles.html"
+    },
+    {
+      "artist": "Taylor Swift",
+      "title": "Shake It Off",
+      "url": "https://www.amalgama-lab.com/songs/t/taylor_swift/shake_it_off.html"
+    },
+    {
+      "artist": "Bruno Mars",
+      "title": "Grenade",
+      "url": "https://www.amalgama-lab.com/songs/b/bruno_mars/grenade.html"
+    },
+    {
+      "artist": "Bruno Mars",
+      "title": "Just The Way You Are",
+      "url": "https://www.amalgama-lab.com/songs/b/bruno_mars/just_the_way_you_are.html"
+    },
+    {
+      "artist": "Survivor",
+      "title": "Eye Of The Tiger",
+      "url": "https://www.amalgama-lab.com/songs/s/survivor/eye_of_the_tiger.html"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Somebody Told Me",
+      "url": "https://www.amalgama-lab.com/songs/k/killers/somebody_told_me.html"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Read My Mind",
+      "url": "https://www.amalgama-lab.com/songs/k/killers/read_my_mind.html"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Just Another Girl",
+      "url": "https://www.amalgama-lab.com/songs/k/killers/just_another_girl.html"
+    },
+    {
+      "artist": "The Chainsmokers & Coldplay",
+      "title": "Something Just Like This",
+      "url": "https://www.amalgama-lab.com/songs/c/chainsmokers/something_just_like_this.html"
+    },
+    {
+      "artist": "Finger Eleven",
+      "title": "Paralyzer",
+      "url": "https://www.amalgama-lab.com/songs/f/finger_eleven/paralyzer.html"
+    },
+    {
+      "artist": "Brandon Flowers",
+      "title": "Crossfire",
+      "url": "https://www.amalgama-lab.com/songs/b/brandon_flowers/crossfire.html"
+    }
+  ],
+  "unavailable": [
+    {
+      "artist": "Misc Cartoons",
+      "title": "Encanto - Two Oruguitas",
+      "url": null
+    },
+    {
+      "artist": "SunSay",
+      "title": "Wind Song (ft John Forte)",
+      "url": null
+    },
+    {
+      "artist": "5nizza",
+      "title": "To Bob Marley (Jamming)",
+      "url": null
+    },
+    {
+      "artist": "Grover Washington Jr",
+      "title": "Just The Two Of Us",
+      "url": null
+    },
+    {
+      "artist": "In The Valley Below",
+      "title": "Peaches",
+      "url": null
+    },
+    {
+      "artist": "Redbone",
+      "title": "Come and get your love",
+      "url": null
+    },
+    {
+      "artist": "The Xx",
+      "title": "Intro",
+      "url": null
+    }
+  ]
+}
