@@ -1,0 +1,122 @@
+{
+  "librarySongs": 267,
+  "added": [
+    {
+      "artist": "Ундервуд",
+      "title": "Гагарин Я Вас Любила",
+      "album": "Все пройдет, милая",
+      "source": "https://music.apple.com/us/album/%D0%B3%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD-%D1%8F-%D0%B2%D0%B0%D1%81-%D0%BB%D1%8E%D0%B1%D0%B8%D0%BB%D0%B0/1706995799?i=1706995805&uo=4",
+      "key": "album-1706995799"
+    },
+    {
+      "artist": "Смысловые Галлюцинации",
+      "title": "Вечно Молодой",
+      "album": "3000",
+      "source": "https://music.apple.com/us/album/%D0%B2%D0%B5%D1%87%D0%BD%D0%BE-%D0%BC%D0%BE%D0%BB%D0%BE%D0%B4%D0%BE%D0%B9/1142233626?i=1142233794&uo=4",
+      "key": "album-1142233626"
+    },
+    {
+      "artist": "Смысловые Галлюцинации",
+      "title": "Зачем Топтать Мою Любовь",
+      "album": "Лёд 9",
+      "source": "https://music.apple.com/us/album/%D0%B7%D0%B0%D1%87%D0%B5%D0%BC-%D1%82%D0%BE%D0%BF%D1%82%D0%B0%D1%82%D1%8C-%D0%BC%D0%BE%D1%8E-%D0%BB%D1%8E%D0%B1%D0%BE%D0%B2%D1%8C/1103349427?i=1103349578&uo=4",
+      "key": "album-1103349427"
+    },
+    {
+      "artist": "Bruno Mars",
+      "title": "Grenade",
+      "album": "Doo-Wops & Hooligans",
+      "source": "https://music.apple.com/us/album/grenade/576654788?i=576655094&uo=4",
+      "key": "album-576654788"
+    },
+    {
+      "artist": "Bruno Mars",
+      "title": "Just The Way You Are",
+      "album": "Doo-Wops & Hooligans",
+      "source": "https://music.apple.com/us/album/just-the-way-you-are/576654788?i=576655095&uo=4",
+      "key": "album-576654788"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Somebody Told Me",
+      "album": "Hot Fuss",
+      "source": "https://music.apple.com/us/album/somebody-told-me/1526194184?i=1526194195&uo=4",
+      "key": "album-1526194184"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Read My Mind",
+      "album": "Sam's Town",
+      "source": "https://music.apple.com/us/album/read-my-mind/1440891236?i=1440891570&uo=4",
+      "key": "album-1440891236"
+    },
+    {
+      "artist": "The Killers",
+      "title": "Just Another Girl",
+      "album": "Direct Hits",
+      "source": "https://music.apple.com/us/album/just-another-girl/1440891166?i=1440891345&uo=4",
+      "key": "album-1440891166"
+    },
+    {
+      "artist": "Ap$ent",
+      "title": "Можно Я С Тобой",
+      "album": "Можно я с тобой - Single",
+      "source": "https://music.apple.com/us/album/%D0%BC%D0%BE%D0%B6%D0%BD%D0%BE-%D1%8F-%D1%81-%D1%82%D0%BE%D0%B1%D0%BE%D0%B9/1746540727?i=1746540733&uo=4",
+      "key": "album-1746540727"
+    },
+    {
+      "artist": "Biffy Clyro",
+      "title": "Bubbles",
+      "album": "Only Revolutions",
+      "source": "https://music.apple.com/us/album/bubbles/338097444?i=338097461&uo=4",
+      "key": "album-338097444"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "A Sky Full Of Stars",
+      "album": "Ghost Stories",
+      "source": "https://music.apple.com/us/album/a-sky-full-of-stars/829909653?i=829910927&uo=4",
+      "key": "album-829909653"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Paradise",
+      "album": "Mylo Xyloto",
+      "source": "https://music.apple.com/us/album/paradise/726372830?i=726373148&uo=4",
+      "key": "album-726372830"
+    },
+    {
+      "artist": "The Chainsmokers & Coldplay",
+      "title": "Something Just Like This",
+      "album": "Memories...Do Not Open",
+      "source": "https://music.apple.com/us/album/something-just-like-this/1207120422?i=1207120448&uo=4",
+      "key": "album-1207120422"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Fix You",
+      "album": "X&Y",
+      "source": "https://music.apple.com/us/album/fix-you/1123076757?i=1123076826&uo=4",
+      "key": "album-1123076757"
+    },
+    {
+      "artist": "Coldplay",
+      "title": "Hymn For The Weekend",
+      "album": "A Head Full of Dreams",
+      "source": "https://music.apple.com/us/album/hymn-for-the-weekend/1053933969?i=1053934844&uo=4",
+      "key": "album-1053933969"
+    },
+    {
+      "artist": "Finger Eleven",
+      "title": "Paralyzer",
+      "album": "iTunes Originals: Finger Eleven",
+      "source": "https://music.apple.com/us/album/paralyzer/1443290977?i=1443292308&uo=4",
+      "key": "album-1443290977"
+    }
+  ],
+  "customCover": {
+    "artist": "Disco-RD",
+    "title": "Я иду",
+    "reason": "No matching release found in catalogue; original typographic cover"
+  }
+}
